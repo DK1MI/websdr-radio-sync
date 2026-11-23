@@ -11,6 +11,8 @@ export class KenwoodDriver extends TextCatDriver {
     super(opts);
     this.useIF = true;   // fall back to FA;/MD; polling if the radio rejects IF;
     this.ifRejects = 0;
+    this.modeFrom = MODE_FROM_RADIO; // subclasses swap these for radios with other MD values
+    this.modeTo = MODE_TO_RADIO;
   }
 
   async identify() {
@@ -28,7 +30,7 @@ export class KenwoodDriver extends TextCatDriver {
     if (!Number.isFinite(hz)) return null;
     return {
       hz,
-      mode: MODE_FROM_RADIO[f[29]] || null,
+      mode: this.modeFrom[f[29]] || null,
       vfo: { 0: 'A', 1: 'B', 2: 'MEM' }[f[30]] || null,
       tx: f[28] === '1',
     };
@@ -58,7 +60,7 @@ export class KenwoodDriver extends TextCatDriver {
     let mode = null;
     try {
       const md = await this.query('MD', 600);
-      mode = MODE_FROM_RADIO[md[2]] || null;
+      mode = this.modeFrom[md[2]] || null;
     } catch (e) {
       if (e.fatal) throw e;
     }
@@ -70,9 +72,9 @@ export class KenwoodDriver extends TextCatDriver {
     await this.send(`${cmd}${String(hz).padStart(11, '0')}`);
   }
 
-  canSetMode(mode) { return mode in MODE_TO_RADIO; }
+  canSetMode(mode) { return mode in this.modeTo; }
 
   async setMode(mode) {
-    await this.send(`MD${MODE_TO_RADIO[mode]}`);
+    await this.send(`MD${this.modeTo[mode]}`);
   }
 }

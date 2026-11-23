@@ -10,7 +10,7 @@ rig-control software. Radios without a built-in driver work through **Hamlib** (
 > **New:** now available in the **[Chrome Web Store](https://chromewebstore.google.com/detail/web-sdr-%E2%86%92-radio-sync/ijdhjmmjgenlhgceppmhopmajkjigfhh)**.
 
 - Works with **WebSDR**, **KiwiSDR**, **OpenWebRX** and **OpenWebRX+** pages, detected automatically
-- **Built-in drivers** for Kenwood, Elecraft, Yaesu and Icom, plus the many radios that use their protocols
+- **Built-in drivers** for Kenwood, Elecraft, Yaesu, Icom and QRP Labs, plus the many radios that use their protocols
 - **Any Hamlib radio** through `rigctld`, or share a `rigctld` that WSJT-X/fldigi already use
 - Syncs frequency and mode (LSB/USB/CW/AM/FM). The radio is never retuned while it's transmitting.
 - For CW: the radio lands on the signal you hear, not the SDR's BFO frequency
@@ -59,7 +59,8 @@ Built-in drivers. Pick the radio in the panel and connect.
 |---|---|
 | **Kenwood** | TS-50, TS-140, TS-440, TS-450, TS-480, TS-570, TS-590S/SG, TS-680, TS-690, TS-711/811, TS-850, TS-870, TS-890, TS-950, TS-990, TS-2000 |
 | **Elecraft** | K2, K3/K3S, K4, KX2, KX3 |
-| **Kenwood-compatible** | FlexRadio (SmartSDR CAT), QRP Labs QDX/QMX/QCX, truSDX/uSDX, Lab599 TX-500, SDR software with TS-2000 emulation, any other Kenwood-compatible radio |
+| **QRP Labs** | QDX, QMX/QMX+, QCX/QCX+/QCX-mini |
+| **Kenwood-compatible** | FlexRadio (SmartSDR CAT), truSDX/uSDX, Lab599 TX-500, SDR software with TS-2000 emulation, any other Kenwood-compatible radio |
 | **Yaesu** | FT-450/450D, FT-710, FT-891, FT-950, FT-991/991A, FT-2000, FTDX10, FTDX101D/MP, FTDX1200, FTDX3000, FTDX5000 |
 | **Yaesu (5-byte CAT)** | FT-817/818, FT-857, FT-897, FT-847 |
 | **Icom (CI-V)** | IC-705, IC-706/MkII/MkIIG, IC-718, IC-735, IC-746/PRO, IC-756PROII/III, IC-910H, IC-7000, IC-7100, IC-7200, IC-7300, IC-7410, IC-7600, IC-7610, IC-7700, IC-7800, IC-7851, IC-9100, IC-9700, IC-R75, IC-R8600, any other CI-V radio (set the address) |
@@ -243,6 +244,13 @@ storage on your computer, like the other settings.
 - **Icom:** the CI-V address must match the radio's menu. The defaults are the factory addresses,
   e.g. IC-7300 = `94`. If "CI-V Transceive" is on, knob changes arrive instantly instead of on the
   next poll.
+- **QRP Labs:** QDX and QMX connect over their own USB port (the baud rate doesn't matter). The
+  QCX family uses its 3.5 mm CAT jack with a TTL-level USB-serial adapter at 38400 baud. Modes
+  follow what each radio can do: the QDX is digital-only, so its sideband is never changed (it would
+  switch to USB for any other mode); the QCX is CW-only, so only the frequency is sent; the QMX
+  switches between LSB, USB, CW and AM, and its Digi mode counts as USB/LSB, so syncing doesn't kick
+  it out of Digi. On Linux, disable ModemManager (`sudo systemctl disable --now ModemManager`): its
+  modem probe puts the QDX/QMX into terminal mode and CAT stops answering.
 - Only one program can hold a serial port at a time. Close flrig, WSJT-X, rigctld and similar
   first, or share one rigctld as described above.
 

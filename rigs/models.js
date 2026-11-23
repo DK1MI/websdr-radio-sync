@@ -7,6 +7,7 @@ import { YaesuDriver } from './yaesu.js';
 import { YaesuLegacyDriver } from './yaesu-legacy.js';
 import { IcomDriver } from './icom.js';
 import { HamlibDriver } from './hamlib.js';
+import { QrpLabsDriver } from './qrplabs.js';
 
 const M = 1e6;
 
@@ -20,6 +21,10 @@ const yl = (id, name, extra = {}) =>
   ({ id, name, group: 'Yaesu (FT-817 family)', family: 'yaesu-legacy', maxHz: 470 * M, baud: 4800, stop: 2, flow: 'none-low', ...extra });
 const ic = (id, name, civ, maxHz, baud = 19200, extra = {}) =>
   ({ id, name, group: 'Icom', family: 'icom', civ, maxHz, baud, stop: 1, flow: 'none-low', ...extra });
+// QDX/QMX: USB virtual COM, baud ignored. QCX: TTL serial jack, 38400 8N1. DTR/RTS held low
+// (the QMX can be set to key the transmitter from DTR).
+const ql = (id, name, variant, maxHz, baud = 9600) =>
+  ({ id, name, group: 'QRP Labs', family: 'qrplabs', variant, maxHz, baud, stop: 1, flow: 'none-low' });
 const xg = (id, name, civ, maxHz) =>
   ({ id, name, group: 'Xiegu (CI-V)', family: 'icom', civ, maxHz, baud: 19200, stop: 1, flow: 'none-low' });
 
@@ -47,8 +52,11 @@ export const MODELS = [
   kc('Elecraft', 'kx2', 'Elecraft KX2', 60 * M, 38400),
   kc('Elecraft', 'kx3', 'Elecraft KX3', 60 * M, 38400),
 
+  ql('qdx', 'QRP Labs QDX', 'qdx', 80 * M),
+  ql('qmx', 'QRP Labs QMX/QMX+', 'qmx', 60 * M),
+  ql('qcx', 'QRP Labs QCX/QCX+/QCX-mini', 'qcx', 60 * M, 38400),
+
   kc('Kenwood-compatible', 'flex', 'FlexRadio (SmartSDR CAT)', 60 * M, 9600),
-  kc('Kenwood-compatible', 'qrplabs', 'QRP Labs QDX/QMX/QCX', 60 * M, 9600),
   kc('Kenwood-compatible', 'trusdx', 'truSDX / uSDX', 60 * M, 38400),
   kc('Kenwood-compatible', 'tx500', 'Lab599 TX-500', 60 * M, 9600),
   kc('Kenwood-compatible', 'sdrconsole', 'SDR software (TS-2000 emulation)', 2000 * M, 9600),
@@ -111,9 +119,14 @@ const DRIVERS = {
   'yaesu-legacy': YaesuLegacyDriver,
   icom: IcomDriver,
   hamlib: HamlibDriver,
+  qrplabs: QrpLabsDriver,
 };
 
+// Model IDs that were replaced; stored settings are migrated on load.
+export const MODEL_ALIASES = { qrplabs: 'qmx' };
+
 export function findModel(id) {
+  id = MODEL_ALIASES[id] || id;
   return MODELS.find((m) => m.id === id) || MODELS.find((m) => m.id === 'ts570');
 }
 
@@ -124,5 +137,5 @@ export function createDriver(model, opts) {
 // Short display name for the radio card header.
 export function shortName(model, cfg) {
   if (model.family === 'hamlib') return cfg.hamlibName || 'Hamlib';
-  return model.name.replace(/\s*\(.*\)$/, '').replace(/^(Kenwood|Icom|Yaesu|Elecraft|Xiegu) /, '');
+  return model.name.replace(/\s*\(.*\)$/, '').replace(/^(Kenwood|Icom|Yaesu|Elecraft|Xiegu|QRP Labs) /, '');
 }

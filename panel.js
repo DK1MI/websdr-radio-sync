@@ -2,7 +2,7 @@
 // Holds the connection to the radio (a built-in Web Serial driver, or Hamlib through the
 // native helper) and moves frequency/mode between the WebSDR tab (via content scripts)
 // and the radio.
-import { MODELS, findModel, createDriver, shortName } from './rigs/models.js';
+import { MODELS, MODEL_ALIASES, findModel, createDriver, shortName } from './rigs/models.js';
 import { HostSession } from './rigs/hamlib.js';
 import { Logbook } from './logbook.js';
 import { BANDS, CONTINENTS, MODE_GROUPS, REFRESH_MS as SPOT_REFRESH_MS, activitiesIn, fetchSpots, filterSpots, refsLabel, tuneMode } from './spots.js';
@@ -60,6 +60,7 @@ function fillControls() {
 async function loadSettings() {
   const stored = await chrome.storage.local.get(Object.keys(DEFAULTS));
   cfg = { ...DEFAULTS, ...stored };
+  if (MODEL_ALIASES[cfg.rigModel]) save('rigModel', MODEL_ALIASES[cfg.rigModel]);
   if (!cfg.civAddr) cfg.civAddr = findModel(cfg.rigModel).civ || '';
   fillControls();
 }
@@ -155,7 +156,7 @@ function log(text, level = '') {
 /* ---------------------------------------------------------------- state */
 
 // Radio modes the WebSDR has an equivalent for.
-const RADIO_MODE_TO_SDR = { LSB: 'LSB', USB: 'USB', CW: 'CW', 'CW-R': 'CW', FM: 'FM', AM: 'AM' };
+const RADIO_MODE_TO_SDR = { LSB: 'LSB', USB: 'USB', CW: 'CW', 'CW-R': 'CW', FM: 'FM', AM: 'AM', 'DATA-U': 'USB', 'DATA-L': 'LSB' };
 
 let driver = null;
 let serialPort = null;    // the Web Serial port (built-in drivers only)
@@ -497,6 +498,10 @@ async function connectInner(prompt) {
     if (e.fatal) { log(e.message, 'err'); await disconnect(); return; }
     if (noCts) log('No answer from the radio. Will keep trying.', 'warn');
     else log(`No answer from the radio (${e.message}). Check baud rate, stop bits, cable${model.family === 'icom' ? ', CI-V address' : ''}. Will keep trying.`, 'warn');
+    // Linux ModemManager probes new USB serial ports with AT commands; the CR puts these radios into terminal mode.
+    if (model.family === 'qrplabs' && model.variant !== 'qcx' && /Linux/.test(navigator.userAgent)) {
+      log('On Linux, ModemManager can lock up QDX/QMX CAT: "sudo systemctl disable --now ModemManager", then power-cycle the radio.', 'warn');
+    }
   }
   render();
 
