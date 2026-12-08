@@ -748,14 +748,24 @@ function renderSpots() {
     const cells = [
       [(s.hz / 1e3).toFixed(1), 'freq'],
       [s.mode || '?', ''],
-      [s.call, ''],
+      [s.call, 'call'],
       [refs, 'park'],
       [s.time ? fmtAge(now - s.time) : '', 'dim'],
     ];
     for (const [text, cls] of cells) {
       const td = tr.insertCell();
-      td.textContent = text;
       if (cls) td.className = cls;
+      if (cls === 'call' && text) {
+        const a = document.createElement('a');
+        a.href = `https://www.qrz.com/db/${encodeURIComponent(text).replace(/%2F/gi, '/')}`;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.textContent = text;
+        a.title = `Open ${text} on QRZ.com`;
+        td.appendChild(a);
+      } else {
+        td.textContent = text;
+      }
     }
     if (canLog) {
       const btn = document.createElement('button');
@@ -873,12 +883,13 @@ $('spotsList').addEventListener('click', (e) => {
     logSpotQso(btn, btn.closest('tr'));
     return;
   }
+  if (e.target.closest('a')) return; // QRZ link: open the page, don't tune
   const tr = e.target.closest('tr');
   const s = tr && rowSpot.get(tr);
   if (s) tuneToSpot(s.hz, tuneMode(s.group, s.hz), `${s.call} ${refsLabel(s)}`.trim());
 });
 $('spotsList').addEventListener('keydown', (e) => {
-  if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest('button')) {
+  if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest('button, a')) {
     const tr = e.target.closest('tr');
     if (tr) { e.preventDefault(); tr.click(); }
   }

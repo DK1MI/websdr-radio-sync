@@ -122,5 +122,7 @@ pre.cmd {
 .spots tr:hover, .spots tr:focus-visible { background: color-mix(in srgb, CanvasText 8%, Canvas); outline: none; }
 .spots tr.tuned { background: color-mix(in srgb, var(--ok) 18%, Canvas); }
 .spots .freq { font-weight: 600; }
+.spots td.call a { color: inherit; text-decoration: none; }
+.spots td.call a:hover, .spots td.call a:focus-visible { text-decoration: underline; }
 .spots button.logqso { padding: 0 6px; font-size: 11px; }
 .spots button.logqso[data-state="confirm"] { color: var(--bad); border-color: var(--bad); }
